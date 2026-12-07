@@ -326,18 +326,34 @@
     const kick = () => { if (!raf && visible) raf = requestAnimationFrame(tick); };
     const goStep = (dir) => { target = Math.round(target / ANG) * ANG - dir * ANG; kick(); };
 
-    // wheel: the page keeps scrolling until the mouse has rested on the cards for a moment
+    /* wheel: the page keeps scrolling until the mouse has rested on the projects for a moment. Then the ring
+       expands (lit frame, "Scroll to turn") and only then does the wheel turn it. The whole projects area counts,
+       side cards and buttons included; a short slip off it doesn't let go; Esc lets go until the mouse leaves. */
+    const zone = $('#stack');
+    const HINT_IDLE = hint ? hint.textContent : '', HINT_ON = 'Scroll to turn · move away or press Esc to scroll the page';
+    let leaveT = 0, escaped = false;
     const setArmed = (on) => {
-      armed = on; ring.classList.toggle('armed', on);
-      on ? ring.setAttribute('data-lenis-prevent', '') : ring.removeAttribute('data-lenis-prevent');
-      if (hint) hint.classList.toggle('on', on);
+      armed = on; zone.classList.toggle('armed', on);
+      on ? zone.setAttribute('data-lenis-prevent', '') : zone.removeAttribute('data-lenis-prevent');
+      if (hint) { hint.classList.toggle('on', on); hint.textContent = on ? HINT_ON : HINT_IDLE; }
     };
-    const arm = () => { clearTimeout(armT); armT = setTimeout(() => { armT = 0; setArmed(true); }, 260); };
-    const onEnter = () => arm();
-    const onHover = () => { if (!armed && !armT) arm(); };   // any mouse movement over the cards counts as resting on them
-    const onLeave = () => { clearTimeout(armT); armT = 0; setArmed(false); };
+    const gliding = () => !!lenis && (!!lenis.isScrolling || Math.abs(lenis.velocity || 0) > .5);
+    const arm = () => {
+      clearTimeout(armT);
+      armT = setTimeout(function tryArm() {
+        if (gliding()) { armT = setTimeout(tryArm, 120); return; }   // wait for the page to stop moving first
+        armT = 0; setArmed(true);
+      }, 300);
+    };
+    const onEnter = () => { clearTimeout(leaveT); leaveT = 0; if (!armed && !escaped) arm(); };
+    const onHover = () => { if (!armed && !armT && !escaped) arm(); };   // any mouse movement over the projects counts as resting on them
+    const onLeave = () => {
+      clearTimeout(armT); armT = 0; escaped = false;
+      clearTimeout(leaveT); leaveT = setTimeout(() => { leaveT = 0; setArmed(false); }, 300);
+    };
+    const onKey = (e) => { if (e.key === 'Escape' && armed) { clearTimeout(armT); armT = 0; escaped = true; setArmed(false); } };
     const onWheel = (e) => {
-      if (!armed) { arm(); return; }
+      if (!armed) { if (!escaped) arm(); return; }
       e.preventDefault();
       const now = performance.now();
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
@@ -377,17 +393,17 @@
 
     geo();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(geo);
-    ring.addEventListener('pointerenter', onEnter); ring.addEventListener('pointerleave', onLeave); ring.addEventListener('pointermove', onHover);
-    ring.addEventListener('wheel', onWheel, { passive: false });
+    zone.addEventListener('pointerenter', onEnter); zone.addEventListener('pointerleave', onLeave); zone.addEventListener('pointermove', onHover);
+    zone.addEventListener('wheel', onWheel, { passive: false }); addEventListener('keydown', onKey);
     ring.addEventListener('pointerdown', onDown); ring.addEventListener('pointermove', onMove);
     ring.addEventListener('pointerup', onUp); ring.addEventListener('pointercancel', onUp);
     $('#ring-prev').addEventListener('click', prev); $('#ring-next').addEventListener('click', next);
     addEventListener('resize', onResize); io.observe(ring);
 
     ringOff = () => {
-      cancelAnimationFrame(raf); clearTimeout(armT); clearTimeout(rt); setArmed(false); io.disconnect();
-      ring.removeEventListener('pointerenter', onEnter); ring.removeEventListener('pointerleave', onLeave); ring.removeEventListener('pointermove', onHover);
-      ring.removeEventListener('wheel', onWheel);
+      cancelAnimationFrame(raf); clearTimeout(armT); clearTimeout(leaveT); clearTimeout(rt); setArmed(false); io.disconnect();
+      zone.removeEventListener('pointerenter', onEnter); zone.removeEventListener('pointerleave', onLeave); zone.removeEventListener('pointermove', onHover);
+      zone.removeEventListener('wheel', onWheel); removeEventListener('keydown', onKey);
       ring.removeEventListener('pointerdown', onDown); ring.removeEventListener('pointermove', onMove);
       ring.removeEventListener('pointerup', onUp); ring.removeEventListener('pointercancel', onUp);
       $('#ring-prev').removeEventListener('click', prev); $('#ring-next').removeEventListener('click', next);

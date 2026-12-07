@@ -288,6 +288,15 @@
     .ring-dots i.on { background: var(--teal); }
     .ring-hint { order: 9; flex-basis: 100%; text-align: center; font-size: 13px; color: var(--slate); transition: color .3s; }
     .ring-hint.on { color: var(--teal); }
+    /* expanded: the ring grows a little and a frame lights up, so it's clear the wheel now turns the projects */
+    .motion #stack { position: relative; }
+    .motion #stack::before { content: ""; position: absolute; inset: -22px -28px -18px; border: 1px solid var(--teal); border-radius: 6px; background: color-mix(in srgb, var(--teal) 4%, transparent); opacity: 0; transform: scale(.985); transition: opacity .35s, transform .35s; pointer-events: none; }
+    .motion #stack.armed::before { opacity: 1; transform: none; }
+    .motion .ring { transition: scale .35s cubic-bezier(.2, .7, .2, 1); }
+    .motion #stack.armed .ring { scale: 1.035; }
+  }
+  @media (min-width: 900px) and (min-height: 720px) and (prefers-reduced-motion: reduce) {
+    .motion #stack::before, .motion .ring { transition: none; }
   }
 
   /* ---------- Read-more pop-up ---------- */
@@ -565,7 +574,7 @@
           <button type="button" id="ring-prev">Previous project</button>
           <div class="ring-dots" id="ring-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
           <button type="button" id="ring-next">Next project</button>
-          <span class="ring-hint" id="ring-hint" aria-hidden="true">Rest your mouse on a card and scroll to turn</span>
+          <span class="ring-hint" id="ring-hint" aria-hidden="true">Rest your mouse on the projects, then scroll to turn them</span>
         </div>
       </div>
     </div>
