@@ -343,7 +343,7 @@
       armT = setTimeout(function tryArm() {
         if (gliding()) { armT = setTimeout(tryArm, 120); return; }   // wait for the page to stop moving first
         armT = 0; setArmed(true);
-      }, 300);
+      }, 220);
     };
     const onEnter = () => { clearTimeout(leaveT); leaveT = 0; if (!armed && !escaped) arm(); };
     const onHover = () => { if (!armed && !armT && !escaped) arm(); };   // any mouse movement over the projects counts as resting on them
